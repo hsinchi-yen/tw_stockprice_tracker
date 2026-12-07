@@ -8,6 +8,7 @@ export interface StockConfig {
   ticker: string;
   buyTarget: number | null;
   sellTarget: number | null;
+  note?: string | null;
 }
 
 export async function getStocks(): Promise<StockConfig[]> {
@@ -24,11 +25,12 @@ export async function addStocks(tickers: string[]): Promise<void> {
 }
 
 export async function updateStock(ticker: string, updates: Partial<StockConfig>): Promise<void> {
-  await fetch(`${BASE}/api/stocks/${encodeURIComponent(ticker)}`, {
+  const res = await fetch(`${BASE}/api/stocks/${encodeURIComponent(ticker)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(updates),
   });
+  if (!res.ok) throw new Error(`update ${ticker} failed`);
 }
 
 export async function removeStock(ticker: string): Promise<void> {

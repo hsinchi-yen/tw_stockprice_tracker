@@ -8,7 +8,7 @@ const TICKER_RE = /^[A-Z0-9]{1,10}(\.(TW|TWO))?$/;
 
 router.get('/', (_req: Request, res: Response) => {
   const stocks = db.prepare(
-    'SELECT ticker, buy_target AS buyTarget, sell_target AS sellTarget FROM stocks ORDER BY created_at ASC'
+    'SELECT ticker, buy_target AS buyTarget, sell_target AS sellTarget, note FROM stocks ORDER BY created_at ASC'
   ).all();
   res.json(stocks);
 });
@@ -37,15 +37,34 @@ router.post('/', (req: Request, res: Response) => {
 const ALLOWED_UPDATE_COLS: Record<string, string> = {
   buyTarget:  'buy_target',
   sellTarget: 'sell_target',
+  note:       'note',
 };
+
+const NOTE_MAX = 80;
+
+function normalizeNote(value: unknown): string | null {
+  if (value === null) return null;
+  if (typeof value !== 'string') {
+    throw new TypeError('note must be a string');
+  }
+  const trimmed = value.trim().slice(0, NOTE_MAX);
+  return trimmed.length === 0 ? null : trimmed;
+}
 
 router.put('/:ticker', (req: Request, res: Response) => {
   const { ticker } = req.params;
-  const { buyTarget, sellTarget } = req.body;
+  const { buyTarget, sellTarget, note } = req.body;
 
-  const fields: Array<[string, number | null]> = [];
+  const fields: Array<[string, number | string | null]> = [];
   if (buyTarget  !== undefined) fields.push([ALLOWED_UPDATE_COLS.buyTarget,  buyTarget  ?? null]);
   if (sellTarget !== undefined) fields.push([ALLOWED_UPDATE_COLS.sellTarget, sellTarget ?? null]);
+  if (note !== undefined) {
+    try {
+      fields.push([ALLOWED_UPDATE_COLS.note, normalizeNote(note)]);
+    } catch {
+      return res.status(400).json({ error: 'note must be a string' });
+    }
+  }
 
   if (fields.length === 0) return res.json({ ok: true });
 

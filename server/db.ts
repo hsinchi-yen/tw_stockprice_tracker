@@ -37,6 +37,17 @@ const currentVersion = (db.pragma('user_version') as { user_version: number }[])
 if (currentVersion < 1) {
   db.pragma('user_version = 1');
 }
+if (currentVersion < 2) {
+  db.pragma('user_version = 2');
+}
+// Note is added by column presence so databases already at version 2 still migrate.
+const stockCols = db.prepare('PRAGMA table_info(stocks)').all() as { name: string }[];
+if (!stockCols.some(col => col.name === 'note')) {
+  db.exec('ALTER TABLE stocks ADD COLUMN note TEXT DEFAULT NULL');
+}
+if (currentVersion < 3) {
+  db.pragma('user_version = 3');
+}
 
 // ── Scheduled maintenance ─────────────────────────────────────────────────────
 // Call at server startup; runs incremental vacuum daily to reclaim freed space.

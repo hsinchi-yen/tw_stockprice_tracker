@@ -5,7 +5,7 @@ import stocksRouter from './StocksRouter';
 import { scheduleMaintenance } from './db';
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT ?? 3000);
 const MAX_SYMBOLS = 50;
 
 // In production (Yocto), nginx proxies /api/ so the browser never hits :3000 directly.
